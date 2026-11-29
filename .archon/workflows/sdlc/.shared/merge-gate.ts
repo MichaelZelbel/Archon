@@ -131,6 +131,9 @@ export interface Disposition {
   readonly reason: string;
 }
 
+// A report line can use a compact id (C1, D1) or a hyphenated holdout id (H-09).
+const leadingLineId = (text: string): string | undefined => /^([A-Za-z]+-?\d+)\b/.exec(text)?.[1]?.toUpperCase();
+
 /** The reviewer's dispositions by line id. A reviewer may quote the whole line; its leading id counts. */
 export function parseDispositions(json: string): Map<string, Disposition> {
   const found = new Map<string, Disposition>();
@@ -141,7 +144,7 @@ export function parseDispositions(json: string): Map<string, Disposition> {
     return found;
   }
   for (const entry of Array.isArray(raw) ? (raw as Record<string, unknown>[]) : []) {
-    const id = /^([A-Za-z]+\d+)(?![0-9])/.exec(str(entry?.line))?.[1]?.toUpperCase();
+    const id = leadingLineId(str(entry?.line));
     if (id === undefined) continue;
     found.set(id, { action: str(entry.action), file: str(entry.file), issue: str(entry.issue), reason: str(entry.reason) });
   }
@@ -236,7 +239,7 @@ export function recordRefusals(facts: GateFacts): string[] {
       (tracked(id) || (mine?.action === 'accepted' && mine.reason.length >= 12));
   };
   const unresolved = facts.evidenceProblems.filter(problem => {
-    const id = /^([A-Z]+\d+)\b/.exec(problem)?.[1];
+    const id = leadingLineId(problem);
     return id === undefined || !(rechecked(id) || decidedQuestion(id));
   });
   if (unresolved.length > 0) refusals.push(`the app check's report did not hold up: ${unresolved.join('; ')}`);

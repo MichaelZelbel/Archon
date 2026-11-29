@@ -185,6 +185,33 @@ describe('merge gate', () => {
     }
   });
 
+  it('uses the complete hyphenated holdout id and requires an open tracking issue', () => {
+    const json = report([line('H-09', 'holdout', 'FAIL', { pre_existing: '/run/main-h-09.txt' })]);
+    const dispositions = disp({ line: 'h-09: FAIL on the default branch', action: 'issue', issue: '#12' });
+    const tracked = (view: { state?: string; url?: string }) => ({
+      dispositions,
+      issueExists: (ref: string) => ref === '#12' && isTrackingIssue(view),
+    });
+    const issueUrl = 'https://github.com/o/r/issues/12';
+    const refusal = ['H-09 is a failure the default branch has too, but no issue that exists tracks it'];
+    expect(gate(json, tracked({ state: 'OPEN', url: issueUrl }))).toEqual([]);
+    expect(gate(json, tracked({}))).toEqual(refusal);
+    expect(gate(json, tracked({ state: 'CLOSED', url: issueUrl }))).toEqual(refusal);
+    expect(gate(json, tracked({ state: 'OPEN', url: 'https://github.com/o/r/pull/12' }))).toEqual(refusal);
+    expect(gate(json)).toEqual(refusal);
+  });
+
+  it('hyphenated holdout evidence problems still require a fresh reviewer re-check', () => {
+    const json = report([line('H-19', 'holdout', 'PASS')]);
+    const problem = 'H-19 cites no evidence';
+    const states = {
+      evidenceProblems: [problem],
+      dispositions: disp({ line: 'H-19 PASS', action: 'rechecked', file: '/run/recheck.md' }),
+    };
+    expect(gate(json, states)).toEqual([`the app check's report did not hold up: ${problem}`]);
+    expect(gate(json, { ...states, freshFile: path => path === '/run/recheck.md' })).toEqual([]);
+  });
+
   it('a failed criterion is never pre-existing (seen live: North Star #399 C2)', () => {
     const json = report([line('C1', 'criterion', 'FAIL', { pre_existing: 'the default branch lacks it too' })], 'FAIL');
     expect(blocksPass(readAppCheck(json).lines[0])).toBe(true);
