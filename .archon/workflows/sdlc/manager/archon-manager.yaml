@@ -23,11 +23,16 @@ inputs:
   holdout:
     default: ""
     description: >-
-      Optional path to the holdout scenarios. The manager runs them on the
-      default branch through the holdout-verifier agent and adds scenarios
+      Optional path to the holdout scenarios. The manager adds scenarios
       through the holdout-writer agent (for each defect that got past review,
-      and before a new section of the product is built); it never reads them
-      itself.
+      and before a new section of the product is built), runs them only as
+      holdout_run says, and never reads them itself.
+  holdout_run:
+    default: "none"
+    description: >-
+      The release candidate commit to run every holdout scenario on, once, in
+      this pass, or `none`. The factory hands each candidate commit to exactly
+      one pass; every other pass runs no holdout scenario.
 
 nodes:
   # The holdout agents' instructions are command files in this pack; an inline agent cannot
@@ -63,3 +68,4 @@ nodes:
     with:
       runtime: "$INPUTS.runtime"
       holdout: "$INPUTS.holdout"
+      holdout_run: "$INPUTS.holdout_run"

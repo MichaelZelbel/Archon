@@ -42,17 +42,19 @@ it; a few sampled moments miss a change that lasts one to three steps. Use the p
 your own, and run each of your own checks once; when one would take more than a few minutes, it is
 checking more than the question needs, so make it smaller before you run it.
 
-- **light** (nothing a user can see changes: tests, tools, documentation, a refactor whose contract
-  says behaviour is unchanged): build, run the project's checks once, start the app once to confirm
-  it runs, and check each criterion. No probes, no holdout scenarios.
-- **normal** (the default): build, run the project's checks once, and observe each criterion once in
-  the running app through its real input path. Then try up to three things a user would plausibly do
-  with the new behaviour beyond the criteria (probes). Run a holdout scenario only when it exercises
-  the behaviour this change creates or changes.
+- **light** (a ticket marked `Size: light`, or nothing a user can see changes: tests, tools,
+  documentation, a refactor whose contract says behaviour is unchanged): run only the project's tests
+  that cover the files this change touches, once, and check each criterion from what they show. Do
+  not start the app, no probes, no lab or test machine, no holdout scenario.
+- **normal** (the default): build, run the project's own test command once, and observe each
+  criterion once in the running app through its real input path. Then try up to three things a user
+  would plausibly do with the new behaviour beyond the criteria (probes). No holdout scenario.
 - **deep** (a new system, a change across the core of the product, security, data or migrations):
-  also try, in each state the change creates, the actions a user has there; check user-visible
-  criteria in normal mode as well as through any test harness; and run every holdout scenario the
-  changed files could affect.
+  also try, in each state the change creates, the actions a user has there, and check user-visible
+  criteria in normal mode as well as through any test harness. No holdout scenario.
+
+Hidden (holdout) scenarios never run in a lap, at any depth: the factory runs them once per release
+candidate, in the manager pass it hands that candidate to.
 
 If the change plainly reaches further than its depth assumes, say so in `summary` and check at the
 next depth. Do not go deeper for reassurance.
@@ -94,9 +96,7 @@ you test:
   each, for the manager. Do not run the default branch to classify an observation; run it only when a
   criterion or a holdout fails and you must know whether this change caused that.
 - Save every piece of evidence (command output, screenshots, measured values, logs) as a file in the run's artifacts directory (`$ARTIFACTS_DIR`), never inside the repository, and cite it by its absolute path on the line it supports, one path per entry. Open every screenshot you cite with your Read tool and describe what it shows: an image you did not look at is not evidence. A later step checks that each cited file was written during this check and that each cited image was opened.
-- Holdout scenarios: $INPUTS.holdout. If that names a file and your depth calls for scenarios (none at light), run them through the `holdout-verifier` agent, never yourself: do not open, list or search the scenario file, its folder or the holdout tools (`~/.archon/holdout-tools/`) (in a project that fences it, every agent but the holdout agents is refused it). Dispatch the verifier with: the scenario file's path; the target (this merged checkout's absolute path, and `merged_with`); the base (`$INPUTS.base` and its commit); the scope (`$INPUTS.depth`, the contract's criteria, and the files this change touches); how to run the app ($INPUTS.runtime); an evidence folder, `$ARTIFACTS_DIR/holdout-runs`; and the latest holdout results on the default branch, if the `Loop metrics` issue has a `holdouts at` line (copy that line; save it as `$ARTIFACTS_DIR/holdout-runs/base-results.txt` so a pre-existing citation names a file). Stop the app you started first, so the verifier starts its own on a free port.
-  - Each line the verifier returns becomes a `holdout` line with its id, verdict, what a user sees, its evidence paths (open every cited image yourself with your Read tool before you cite it) and its pre-existing citation as `pre_existing` (an absolute file path: the verifier's default-branch run, or the saved `base-results.txt`). A scenario it could not run is `INCOMPLETE`, which counts as a failure. List the ids it skipped as out of scope in `summary`.
-  - The manager runs the whole set on the default branch on its own schedule. Holdouts are private to the verifier: never ask it for, quote or describe a scenario's text, steps or thresholds anywhere (pull requests, issues, commits, your report). A holdout line carries only the scenario id, the verdict and what a user sees.
+- Holdout scenarios: none in a lap. Even when `$INPUTS.holdout` names a file, never dispatch the `holdout-verifier` and never open, list or search the scenario file, its folder or the holdout tools (`~/.archon/holdout-tools/`). Holdouts are private: never ask for, quote or describe a scenario anywhere.
 - A measurement that depends on timing or frame rate, taken while the machine is loaded (other app instances running, the frame rate below what the check expects), is inconclusive, not a FAIL: say so, rerun it once, and if the load persists report the line `INCOMPLETE` with the reason. When the default branch, run under the same conditions, cannot finish it either, cite that run in `pre_existing`: it is not this change's, and the reviewer records it on the found list (never open an issue yourself; this step files nothing).
 - Only then, if a failure needs explaining, look at the diff to locate it.
 

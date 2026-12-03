@@ -72,11 +72,10 @@ in your output as `{line, action, file, issue, reason}`, where `line` is the id 
 **The found list.** Everything you find beyond this change's own job (an `issue` or `pre-existing` line, a defect the default branch already has, a `QUESTION` worth doing later) goes into the **found list**: the newest open issue labelled `found-list` that still has `needs-owner`, no release label (a version such as `beta.31` or `0.1.0`) and fewer than 6 comments starting `Found:`. A line is one comment on that issue (`gh issue comment <n> --body-file <file>`; never edit the issue body, so parallel runs cannot overwrite each other), starting `Found:`, then what a user sees and where, then the pull request or run it came from. If there is no such issue, open one titled "Found by the factory (list)" with the labels `bug`, `needs-owner` and `found-list` and a body that says: "Every comment below starting `Found:` is one item of this list. Fix them all in one pull request.", then add your line as its first comment (two lists opened by parallel runs do no harm: each is one item of a release). After commenting, read the issue again: when it now carries a release label or no longer has `needs-owner`, a release took it in while you wrote, so add the same line to another found list (a few lines over 6 are harmless). Never put a holdout scenario's text, steps or thresholds in a line. Do not open an issue of its own for it; name that list's `#<number>` as the line's `issue`. A defect this change itself causes is not for the list: it is `blocks`, and you send the change back.
 - `accepted`: only for a `QUESTION` you judge is not a defect and a user would not notice, or that the work item, the product document, an owner decision or a `Manager decision` (of either heading) already settles. `reason` says why, in a sentence a reader can check against them. Something a user sees and could take for a fault goes to an `issue` instead.
 
-A holdout line is re-checked, or shown pre-existing, only through the `holdout-verifier` agent: never
-open, list or search the scenario file or the holdout tools (`~/.archon/holdout-tools/`) yourself. Dispatch it with the scenario file ($INPUTS.holdout),
-the scenario ids to run, the target (your checkout of what you would merge), the base, how to run the
-app, and an evidence folder in `$ARTIFACTS_DIR`; save its reply lines in a file there, written now,
-and cite that file.
+Laps run no hidden (holdout) scenarios: the factory runs them once per release candidate. Never
+dispatch the `holdout-verifier` in a review, and never open, list or search the scenario file or the
+holdout tools (`~/.archon/holdout-tools/`). A holdout line in an older report is decided from the
+latest `holdouts at` line on the `Loop metrics` issue, never by running the scenario again.
 
 No observation leaves this review without one of these. When the evidence check above is not ok,
 the lines it names are not evidence: check them yourself and record `rechecked` with your own

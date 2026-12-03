@@ -61,7 +61,10 @@ For each scenario in scope:
 1. Read the scenario file. Pick the scenarios in scope by their `Touches` line. Look in the tools
    folder for their tools.
 2. Start the app from the target the way the runtime says, on a free port with fresh data. Learn its
-   surface the way a user would (its pages, its documented API), not from source.
+   surface the way a user would (its pages, its documented API), not from source. If the setup every
+   scenario shares fails (the app does not build or start, the browser does not open, a seed,
+   fixture or login every scenario uses is broken), stop here: do not try the scenarios one by one.
+   Report every scenario in scope `INCOMPLETE` with that one cause and finish.
 3. For each scenario run its tool (or make one, as above), which does the setup and steps through
    the public surface only and records each request and response, or each screen, in the evidence
    folder. Give a verdict:
